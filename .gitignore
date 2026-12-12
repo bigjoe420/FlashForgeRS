@@ -40,3 +40,5 @@ firmware/build/
 # Generated ESP-IDF config; sdkconfig.defaults carries the pinned settings
 firmware/sdkconfig
 firmware/sdkconfig.old
+# Exception: the web installer ships its bundled firmware images
+!web/firmware/*.bin

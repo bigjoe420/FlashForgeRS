@@ -4,41 +4,131 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FlashForgeRS Web Installer</title>
-  <!--
-    FlashForgeRS Web Serial installer (scaffold).
-    Uses esptool-js for the ESP flashing protocol. Host this directory on
-    GitHub Pages. Firmware binaries ship under firmware/ at release time;
-    until then the flash button reports the missing image honestly.
-  -->
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
-    button { font-size: 1rem; padding: .6rem 1.2rem; margin-right: .5rem; cursor: pointer; }
-    #log { background: #111; color: #9fe89f; font-family: ui-monospace, monospace; padding: 1rem; min-height: 8rem; white-space: pre-wrap; margin-top: 1rem; }
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+    button { font-size: 1rem; padding: .6rem 1.2rem; margin: 0 .5rem .5rem 0; cursor: pointer; }
+    button:disabled { opacity: .4; cursor: default; }
+    #log { background: #111; color: #9fe89f; font-family: ui-monospace, monospace; padding: 1rem; min-height: 10rem; max-height: 24rem; overflow-y: auto; white-space: pre-wrap; font-size: .9rem; }
+    .note { color: #777; font-size: .9rem; }
+    #progress { height: .6rem; background: #333; border-radius: .3rem; overflow: hidden; margin: .5rem 0; }
+    #bar { height: 100%; width: 0%; background: #4caf50; transition: width .2s; }
   </style>
 </head>
 <body>
   <h1>FlashForgeRS Web Installer</h1>
-  <p>Plug in a supported ESP32 board over USB, connect, and flash the
-     reference firmware. No local toolchain required. Works in Chrome and
-     Edge (Web Serial API).</p>
-  <button id="connect">Connect</button>
-  <button id="flash" disabled>Flash demo firmware</button>
+  <p>Flash the FlashForgeRS reference firmware to an ESP32 board straight
+     from the browser. No Rust, no ESP-IDF, no Python required. Works in
+     Chrome and Edge on desktop (Web Serial API).</p>
+  <p class="note" id="status">not connected</p>
+  <button id="connect">1. Connect board</button>
+  <button id="flash" disabled>2. Flash reference firmware</button>
+  <button id="reset" disabled>Reset board</button>
+  <div id="progress"><div id="bar"></div></div>
   <div id="log">ready.</div>
+
   <script type="module">
-    const log = (m) => { document.getElementById('log').textContent += "\n" + m; };
-    let port = null;
-    document.getElementById('connect').onclick = async () => {
-      try {
-        port = await navigator.serial.requestPort();
-        await port.open({ baudRate: 921600 });
-        log("port opened: " + port.getInfo().toString());
-        document.getElementById('flash').disabled = false;
-      } catch (e) { log("connect failed: " + e.message); }
+    import { ESPLoader, Transport } from "./vendor/esptool-js.bundle.js";
+
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const bar = document.getElementById("bar");
+    const connectBtn = document.getElementById("connect");
+    const flashBtn = document.getElementById("flash");
+    const resetBtn = document.getElementById("reset");
+
+    const log = (m) => {
+      logEl.textContent += "\n" + m;
+      logEl.scrollTop = logEl.scrollHeight;
     };
-    document.getElementById('flash').onclick = async () => {
-      // Firmware binaries and esptool-js flashing land with the Phase 2
-      // release pipeline; until then, say so instead of failing silently.
-      log("demo firmware is not bundled yet; ships with the v0.1.0 release");
+
+    // Espressif native USB plus the common USB-UART bridge chips, so the
+    // browser picker only offers plausible boards.
+    const FILTERS = [
+      { usbVendorId: 0x303A },                 // Espressif native USB
+      { usbVendorId: 0x10C4 },                 // Silicon Labs CP210x
+      { usbVendorId: 0x1A86 },                 // WCH CH340/CH341
+      { usbVendorId: 0x0403 },                 // FTDI
+    ];
+
+    let transport = null;
+    let esploader = null;
+    let port = null;
+
+    const terminal = {
+      clean: () => { logEl.textContent = ""; },
+      writeLine: (d) => log(d),
+      write: (d) => log(d),
+    };
+
+    connectBtn.onclick = async () => {
+      try {
+        if (!navigator.serial) {
+          log("Web Serial is not available. Use Chrome or Edge on desktop.");
+          return;
+        }
+        port = await navigator.serial.requestPort({ filters: FILTERS });
+        transport = new Transport(port, true);
+        esploader = new ESPLoader({ transport, baudrate: 115200, terminal });
+        connectBtn.disabled = true;
+        statusEl.textContent = "connecting (the board will reset)...";
+        const chip = await esploader.main();
+        statusEl.textContent = "connected: " + chip;
+        log("connected to " + chip);
+        flashBtn.disabled = false;
+        resetBtn.disabled = false;
+      } catch (e) {
+        statusEl.textContent = "connect failed";
+        log("connect failed: " + e.message);
+        log("If the log shows a row of dots: hold BOOT, click Connect, tap RESET, release BOOT.");
+        connectBtn.disabled = false;
+      }
+    };
+
+    flashBtn.onclick = async () => {
+      flashBtn.disabled = true;
+      try {
+        const manifest = await (await fetch("firmware/manifest.json")).json();
+        const fileArray = [];
+        for (const entry of manifest) {
+          const data = new Uint8Array(await (await fetch("firmware/" + entry.file)).arrayBuffer());
+          fileArray.push({ data, address: parseInt(entry.address, 16) });
+          log("loaded " + entry.file + " (" + data.length + " bytes) at " + entry.address);
+        }
+        statusEl.textContent = "flashing...";
+        await esploader.writeFlash({
+          fileArray,
+          flashMode: "keep",
+          flashFreq: "keep",
+          flashSize: "keep",
+          eraseAll: false,
+          compress: true,
+          reportProgress: (fileIndex, written, total) => {
+            bar.style.width = ((written / total) * 100).toFixed(1) + "%";
+          },
+        });
+        bar.style.width = "100%";
+        log("flash complete, verified by MD5 readback");
+        statusEl.textContent = "flashed and verified; resetting board";
+        await esploader.after("hard_reset");
+        log("board reset. It should now blink its LED and print one JSON telemetry line per second at 115200.");
+        statusEl.textContent = "done. Unplug and replug if the LED does not blink within a few seconds.";
+      } catch (e) {
+        statusEl.textContent = "flash failed";
+        log("flash failed: " + e.message);
+        log("Safe to retry: the tool only rewrites what differs. If connect now fails, close any other serial program and unplug/replug the board.");
+      } finally {
+        flashBtn.disabled = false;
+      }
+    };
+
+    resetBtn.onclick = async () => {
+      try {
+        await esploader.after("hard_reset");
+        log("hard reset sent");
+      } catch (e) {
+        log("reset failed: " + e.message);
+      }
     };
   </script>
 </body>

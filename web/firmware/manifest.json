@@ -1,0 +1,5 @@
+[
+  { "file": "bootloader.bin",      "address": "0x2000"  },
+  { "file": "partition-table.bin", "address": "0x8000"  },
+  { "file": "app.bin",             "address": "0x10000" }
+]

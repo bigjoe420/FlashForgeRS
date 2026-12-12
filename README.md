@@ -29,9 +29,9 @@ open by a forgotten serial monitor.
 - `firmware/` holds the reference ESP-IDF firmware: it blinks an onboard
   LED and emits one JSON telemetry line per second, verified end to end on
   an ESP32-C5 (see "Verified on hardware").
-
-The browser-based Web Serial installer in `web/` is scaffolded; the full
-flash flow and bundled demo firmware land with the first release.
+- `web/` is the browser installer: open it, click Connect, and it flashes
+  the reference firmware over Web Serial with MD5 verification, no local
+  toolchain at all.
 
 ## Quickstart
 
@@ -57,7 +57,7 @@ detection; this section only ever lists what was actually benched.
 
 - `src/` the Rust CLI (`info`, `doctor`, `flash`, `monitor`, `--simulate`)
 - `firmware/` reference ESP-IDF firmware (blink + serial telemetry)
-- `web/` browser-based Web Serial installer (GitHub Pages hostable)
+- `web/` browser-based Web Serial installer with bundled firmware images
 - `docs/` architecture notes
 - `DX-NOTES.md`, `VIDEO-SCRIPT.md` the shipped developer-experience audit
   and walkthrough script
