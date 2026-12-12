@@ -19,12 +19,16 @@ open by a forgotten serial monitor.
 - `flashforge doctor` checks host-side readiness on Windows 11 and Linux
   and prints a plain-English fix for every problem it finds.
 - `flashforge flash <image.bin>` writes a firmware binary to the connected
-  board with progress output and a re-runnable failure path. Uses the
-  `espflash` flashing protocol implementation.
+  board at a chosen offset (`--addr`, decimal or hex like `0x10000`) with
+  progress output and a re-runnable failure path. Uses the `espflash`
+  flashing protocol implementation.
 - `flashforge monitor` streams the board's serial output until you press
   Ctrl+C.
 - `--simulate` runs `info` and `doctor` against a simulated ESP32-C6, so
   anyone can try the full workflow with no hardware at all.
+- `firmware/` holds the reference ESP-IDF firmware: it blinks an onboard
+  LED and emits one JSON telemetry line per second, verified end to end on
+  an ESP32-C5 (see "Verified on hardware").
 
 The browser-based Web Serial installer in `web/` is scaffolded; the full
 flash flow and bundled demo firmware land with the first release.
@@ -44,7 +48,7 @@ Windows and Linux binaries built by CI; until then, build from source:
 
 | Date | Board | Host | Result |
 |------|-------|------|--------|
-| 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified a smoke payload; `monitor` streamed the live boot log |
+| 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified images (app reflash matched, nothing rewritten); `monitor` streamed the reference firmware's JSON telemetry (`{"event":"telemetry",...,"chip":"esp32-c5"}`) once per second |
 
 The tool aims to support any ESP32-family chip through automatic bootloader
 detection; this section only ever lists what was actually benched.
@@ -52,6 +56,7 @@ detection; this section only ever lists what was actually benched.
 ## Repository layout
 
 - `src/` the Rust CLI (`info`, `doctor`, `flash`, `monitor`, `--simulate`)
+- `firmware/` reference ESP-IDF firmware (blink + serial telemetry)
 - `web/` browser-based Web Serial installer (GitHub Pages hostable)
 - `docs/` architecture notes
 - `DX-NOTES.md`, `VIDEO-SCRIPT.md` the shipped developer-experience audit

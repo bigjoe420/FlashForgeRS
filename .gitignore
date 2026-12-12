@@ -37,3 +37,6 @@ assets/originals/
 
 # ---- Project-specific: firmware images are built artifacts, build from source ----
 firmware/build/
+# Generated ESP-IDF config; sdkconfig.defaults carries the pinned settings
+firmware/sdkconfig
+firmware/sdkconfig.old

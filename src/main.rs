@@ -28,7 +28,7 @@ fn main() {
                 doctor::run()
             }
         }
-        cli::Command::Flash { path } => flash::run(&path),
+        cli::Command::Flash { path, addr } => flash::run(&path, addr),
         cli::Command::Monitor => monitor::run(),
     };
 

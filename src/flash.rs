@@ -48,7 +48,7 @@ impl ProgressCallbacks for CliProgress {
     }
 }
 
-pub fn run(path: &Path) -> Result<()> {
+pub fn run(path: &Path, addr: u32) -> Result<()> {
     let data = fs::read(path)
         .with_context(|| format!("cannot read firmware image {}", path.display()))?;
     let size = data.len();
@@ -61,14 +61,16 @@ pub fn run(path: &Path) -> Result<()> {
 
     let port = detect::first_esp_port()?;
     println!("target: {} ({})", port.name, port.detail);
-    println!("image:  {} ({} bytes)", path.display(), size);
+    println!("image:  {} ({} bytes) at 0x{addr:08X}", path.display(), size);
     println!("connecting at 115200, then 921600 for the transfer...");
 
     let mut flasher = chip::connect(&port)?;
-    flasher
-        .write_bin_to_flash(0x0, &data, &mut CliProgress::new())
+    let result = flasher
+        .write_bin_to_flash(addr, &data, &mut CliProgress::new())
         .map_err(|err| {
             anyhow::anyhow!("flash failed: {err}. The chip was left in a defined state; rerun the command to retry.")
-        })?;
-    Ok(())
+        });
+    drop(flasher);
+    chip::release_lines(&port.name);
+    result
 }

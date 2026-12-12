@@ -1,0 +1,6 @@
+idf.py ESP-IDF v6.1, ESP32-C5 target.
+# Match the benched board: 16 MB flash. Without this, idf.py defaults to
+# 2 MB and the bootloader rejects any partition table that uses more.
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+UART0 console at 115200 (project default).
+LED GPIO defaults to 8 via main/Kconfig.projbuild; override with menuconfig.
