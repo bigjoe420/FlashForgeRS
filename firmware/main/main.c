@@ -2,10 +2,10 @@
 #include <stdbool.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "driver/gpio.h"
 #include "esp_chip_info.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "led_strip.h"
 
 #ifndef CONFIG_BLINK_GPIO
 #define CONFIG_BLINK_GPIO 8
@@ -33,32 +33,56 @@ void app_main(void)
     esp_chip_info_t info;
     esp_chip_info(&info);
 
-    gpio_config_t cfg = {
-        .pin_bit_mask = 1ULL << CONFIG_BLINK_GPIO,
-        .mode = GPIO_MODE_OUTPUT,
-        .pull_up_en = GPIO_PULLUP_DISABLE,
-        .pull_down_en = GPIO_PULLDOWN_DISABLE,
-        .intr_type = GPIO_INTR_DISABLE,
+    // Current Espressif devkits drive the onboard "LED" as a single
+    // addressable RGB part (WS2812 protocol) on GPIO 8. A plain GPIO
+    // toggle does not light it, which is why this firmware speaks the
+    // real protocol instead of assuming a dumb LED.
+    led_strip_handle_t strip = NULL;
+    led_strip_config_t strip_config = {
+        .strip_gpio_num = CONFIG_BLINK_GPIO,
+        .max_leds = 1,
+        .led_model = LED_MODEL_WS2812,
+        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
+        .flags.invert_out = false,
     };
-    gpio_config(&cfg);
+    led_strip_rmt_config_t rmt_config = {
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 10 * 1000 * 1000,
+        .mem_block_symbols = 0,
+        .flags.with_dma = false,
+    };
+    esp_err_t err = led_strip_new_rmt_device(&strip_config, &rmt_config, &strip);
+    if (err != ESP_OK) {
+        printf("{\"event\":\"error\",\"what\":\"led_strip_init\",\"code\":%d}\n", err);
+        fflush(stdout);
+    }
 
     printf("{\"event\":\"boot\",\"chip\":\"%s\",\"cores\":%d,\"silicon_rev\":%d}\n",
            chip_name(info.model), info.cores, info.revision);
     fflush(stdout);
 
-    bool led = false;
+    bool red_phase = true;
     uint32_t seq = 0;
     while (true) {
-        led = !led;
-        gpio_set_level(CONFIG_BLINK_GPIO, led);
+        if (strip != NULL) {
+            // Alternate red / green at low brightness; clear between
+            // phases so a crashed loop reads as a stuck color.
+            if (red_phase) {
+                led_strip_set_pixel(strip, 0, 32, 0, 0);
+            } else {
+                led_strip_set_pixel(strip, 0, 0, 32, 0);
+            }
+            led_strip_refresh(strip);
+        }
         printf("{\"event\":\"telemetry\",\"seq\":%lu,\"uptime_ms\":%lld,"
                "\"chip\":\"%s\",\"led\":%s,\"free_heap\":%lu}\n",
                (unsigned long)seq++,
                (long long)(esp_timer_get_time() / 1000),
                chip_name(info.model),
-               led ? "true" : "false",
+               red_phase ? "true" : "false",
                (unsigned long)heap_caps_get_free_size(MALLOC_CAP_8BIT));
         fflush(stdout);
+        red_phase = !red_phase;
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }

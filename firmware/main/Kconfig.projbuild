@@ -2,9 +2,11 @@ menu "FlashForgeRS reference firmware"
 
     config BLINK_GPIO
         int "LED GPIO number"
-        default 8
+        default 27
         help
-            GPIO driving the onboard LED. Default 8 matches current
-            Espressif ESP32-C5 devkits; override for other boards.
+            GPIO driving the onboard addressable LED. 27 matches the
+            Espressif ESP32-C5-DevKitC-1 (RGB LED on GPIO27 per the
+            user guide); 8 matches the ESP32-C6-DevKitC-1. Override
+            for other boards.
 
 endmenu

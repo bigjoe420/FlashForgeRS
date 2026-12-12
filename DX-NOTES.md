@@ -22,6 +22,29 @@
 
 ## 2. Friction Log (newest first)
 
+### 2026-12-12 — Onboard LED needed the addressable-RGB protocol and the right GPIO
+- **Observed:** after the browser flash, no LED blinked although telemetry
+  streamed. Plain-GPIO toggling on GPIO 8 could never light the LED, and
+  the C5 devkit actually drives its RGB LED from GPIO 27 (user guide), not
+  GPIO 8 (that is the C6 devkit pin).
+- **Cost:** about 25 minutes across diagnosis, an API mismatch, and a
+  rebuild.
+- **Root cause:** two assumptions, both mine: that the onboard LED was a
+  dumb GPIO LED, and that its pin matched the C6 devkit. The board runs an
+  addressable WS2812-style part, so the firmware now uses Espressif's
+  led_strip component (pinned in idf_component.yml) over the RMT
+  peripheral, alternating dim red/green.
+- **Fix:** firmware/main/main.c rewritten against led_strip 3.1.1 (the 3.x
+  config struct changed: max_leds, color_component_format with
+  LED_STRIP_COLOR_COMPONENT_FMT_GRB); Kconfig default moved to GPIO 27 with
+  per-board help text. Rebuilt, reflashed at 0x10000, web/firmware/app.bin
+  refreshed. Owner confirmed the LED alternates red/green once per second.
+- **Status:** fixed and hardware-confirmed.
+- **Bonus finding:** esptool-js's hard reset plus closing the Chrome tab
+  leaves the board held in reset (same L28 line latch as the CLI path); the
+  installer's "unplug and replug" hint covers it, and the CLI reset pulse
+  recovers it.
+
 ### 2026-12-12 — Board went silent after partial flash: three layered causes, ~50 minutes
 - **Observed:** after flashing a new ESP-IDF v6.1 bootloader to an ESP32-C5
   (16 MB flash, native USB), every subsequent tool failed: espflash reported
@@ -72,6 +95,7 @@
 
 | Date | Area (tool/SDK/OS) | Cost | One-line fix |
 |------|--------------------|------|--------------|
+| 2026-12-12 | ESP-IDF led_strip + board pinout | ~25 min | RGB LED needs the WS2812 protocol and the vendor's actual GPIO (27 on C5-DevKitC-1, not 8) |
 | 2026-12-12 | ESP-IDF + Windows + ESP32-C5 native USB | ~50 min | Match flash size in sdkconfig; pulse RTS before sync; deassert lines before port close; keep a no-stub fallback |
 | 2026-12-12 | Windows, Git Bash, Rust PATH | 5 min | Call cargo by absolute path; verify the MSVC linker by install location |
 

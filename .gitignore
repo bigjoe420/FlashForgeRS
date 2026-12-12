@@ -42,3 +42,5 @@ firmware/sdkconfig
 firmware/sdkconfig.old
 # Exception: the web installer ships its bundled firmware images
 !web/firmware/*.bin
+# ESP-IDF component-manager cache; regenerates from main/idf_component.yml
+firmware/managed_components/
