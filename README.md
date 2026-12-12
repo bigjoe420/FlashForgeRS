@@ -48,7 +48,7 @@ Windows and Linux binaries built by CI; until then, build from source:
 
 | Date | Board | Host | Result |
 |------|-------|------|--------|
-| 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified images (app reflash matched, nothing rewritten); `monitor` streamed the reference firmware's JSON telemetry (`{"event":"telemetry",...,"chip":"esp32-c5"}`) once per second |
+| 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified images (app reflash matched, nothing rewritten); `monitor` streamed the reference firmware's JSON telemetry (`{"event":"telemetry",...,"chip":"esp32-c5"}`) once per second; Web Serial installer in Chrome connected, wrote all three images (~1.2 s), MD5-verified, hard reset, LED blinking |
 
 The tool aims to support any ESP32-family chip through automatic bootloader
 detection; this section only ever lists what was actually benched.
