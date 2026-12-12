@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FlashForgeRS Web Installer</title>
+  <!--
+    FlashForgeRS Web Serial installer (scaffold).
+    Uses esptool-js for the ESP flashing protocol. Host this directory on
+    GitHub Pages. Firmware binaries ship under firmware/ at release time;
+    until then the flash button reports the missing image honestly.
+  -->
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    button { font-size: 1rem; padding: .6rem 1.2rem; margin-right: .5rem; cursor: pointer; }
+    #log { background: #111; color: #9fe89f; font-family: ui-monospace, monospace; padding: 1rem; min-height: 8rem; white-space: pre-wrap; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>FlashForgeRS Web Installer</h1>
+  <p>Plug in a supported ESP32 board over USB, connect, and flash the
+     reference firmware. No local toolchain required. Works in Chrome and
+     Edge (Web Serial API).</p>
+  <button id="connect">Connect</button>
+  <button id="flash" disabled>Flash demo firmware</button>
+  <div id="log">ready.</div>
+  <script type="module">
+    const log = (m) => { document.getElementById('log').textContent += "\n" + m; };
+    let port = null;
+    document.getElementById('connect').onclick = async () => {
+      try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 921600 });
+        log("port opened: " + port.getInfo().toString());
+        document.getElementById('flash').disabled = false;
+      } catch (e) { log("connect failed: " + e.message); }
+    };
+    document.getElementById('flash').onclick = async () => {
+      // Firmware binaries and esptool-js flashing land with the Phase 2
+      // release pipeline; until then, say so instead of failing silently.
+      log("demo firmware is not bundled yet; ships with the v0.1.0 release");
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[package]
+name = "flashforge"
+version = "0.1.0"
+edition = "2021"
+description = "Firmware deployment and hardware onboarding toolkit for Espressif ESP32 microcontrollers"
+license = "MIT"
+repository = "https://github.com/bigjoe420/FlashForgeRS"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+serialport = "4"
