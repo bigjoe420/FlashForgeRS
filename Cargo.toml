@@ -9,4 +9,5 @@ repository = "https://github.com/bigjoe420/FlashForgeRS"
 [dependencies]
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+espflash = "4.7.0"
 serialport = "4"

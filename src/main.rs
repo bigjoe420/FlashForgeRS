@@ -1,6 +1,9 @@
+mod chip;
 mod cli;
 mod detect;
 mod doctor;
+mod flash;
+mod monitor;
 mod simulate;
 
 use clap::Parser;
@@ -12,7 +15,10 @@ fn main() {
             if args.simulate {
                 simulate::info()
             } else {
-                detect::info()
+                detect::info().and_then(|_| {
+                    let port = detect::first_esp_port()?;
+                    chip::identify(&port)
+                })
             }
         }
         cli::Command::Doctor => {
@@ -22,12 +28,8 @@ fn main() {
                 doctor::run()
             }
         }
-        cli::Command::Flash { .. } => Err(anyhow::anyhow!(
-            "flashing is not wired up in the v0.1.0 scaffold; the espflash backend lands in Phase 2 (see ROADMAP)"
-        )),
-        cli::Command::Monitor => Err(anyhow::anyhow!(
-            "serial monitoring lands alongside the espflash backend in Phase 2 (see ROADMAP)"
-        )),
+        cli::Command::Flash { path } => flash::run(&path),
+        cli::Command::Monitor => monitor::run(),
     };
 
     if let Err(err) = result {

@@ -14,16 +14,22 @@ const BRIDGES: &[Bridge] = &[
     Bridge { vid: 0x0403, name: "FTDI" },
 ];
 
+#[derive(Clone)]
 pub struct FoundPort {
     pub name: String,
     pub detail: String,
     pub is_esp: bool,
+    pub usb: Option<UsbPortInfo>,
 }
 
 pub fn scan() -> Result<Vec<FoundPort>> {
     let ports = serialport::available_ports().context("failed to enumerate serial ports")?;
     let mut found = Vec::new();
     for port in ports {
+        let usb = match &port.port_type {
+            SerialPortType::UsbPort(info) => Some(info.clone()),
+            _ => None,
+        };
         let (detail, is_esp) = match port.port_type {
             SerialPortType::UsbPort(UsbPortInfo { vid, pid, product, .. }) => {
                 if vid == ESPRESSIF_VID {
@@ -52,9 +58,30 @@ pub fn scan() -> Result<Vec<FoundPort>> {
             }
             _ => ("native or virtual serial port".to_string(), false),
         };
-        found.push(FoundPort { name: port.port_name, detail, is_esp });
+        found.push(FoundPort { name: port.port_name, detail, is_esp, usb });
     }
     Ok(found)
+}
+
+/// The first port that looks like an Espressif device, or an error that
+/// tells the caller what to check instead.
+pub fn first_esp_port() -> Result<FoundPort> {
+    let found = scan()?;
+    if let Some(port) = found.iter().find(|p| p.is_esp) {
+        return Ok(port.clone());
+    }
+    if found.is_empty() {
+        anyhow::bail!(
+            "no serial ports found. If a board is plugged in, suspect the USB \
+             cable first (charge-only cables show nothing), then run `flashforge doctor`"
+        );
+    }
+    anyhow::bail!(
+        "no Espressif-native USB device (VID 0x303A) found. Connected ports: {}. \
+         A board behind a CP210x or CH340 bridge can still be an ESP32; check \
+         the cable, the driver, and that the board is powered",
+        found.iter().map(|p| format!("{} ({})", p.name, p.detail)).collect::<Vec<_>>().join("; ")
+    );
 }
 
 pub fn info() -> Result<()> {
@@ -75,12 +102,8 @@ pub fn info() -> Result<()> {
     if esp_count == 0 {
         println!();
         println!("No Espressif-native USB device found. A board behind a CP210x or CH340");
-        println!("bridge is still a valid ESP32; chip identification (family, MAC, flash");
-        println!("size) lands with the espflash backend in Phase 2.");
-    } else {
-        println!();
-        println!("Chip identification (family, MAC, flash size) lands with the");
-        println!("espflash backend in Phase 2.");
+        println!("bridge is still a valid ESP32; run `flashforge doctor` for driver and");
+        println!("permission checks.");
     }
     Ok(())
 }

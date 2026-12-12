@@ -10,19 +10,24 @@ Built for developers who touch new silicon for the first time and lose an
 hour to a charge-only USB cable, a missing `dialout` group, or a port held
 open by a forgotten serial monitor.
 
-## What it does today (v0.1.0 scaffold)
+## What it does
 
 - `flashforge info` scans USB serial ports, flags Espressif-native devices
-  (VID 0x303A) and common USB-UART bridges (CP210x, CH340, FTDI), and tells
-  you exactly what the OS sees.
+  (VID 0x303A) and common USB-UART bridges (CP210x, CH340, FTDI), then
+  connects through the `espflash` backend and reads the real chip
+  identity: family, revision, flash size, crystal, and MAC address.
 - `flashforge doctor` checks host-side readiness on Windows 11 and Linux
   and prints a plain-English fix for every problem it finds.
-- `--simulate` runs both commands against a simulated ESP32-C6, so anyone
-  can try the full workflow with no hardware at all.
-- Chip identification, firmware flashing, and serial monitoring land in
-  Phase 2 on top of the `espflash` backend. See the roadmap in
-  [DX-NOTES.md](DX-NOTES.md) and [VIDEO-SCRIPT.md](VIDEO-SCRIPT.md) for the
-  running build log.
+- `flashforge flash <image.bin>` writes a firmware binary to the connected
+  board with progress output and a re-runnable failure path. Uses the
+  `espflash` flashing protocol implementation.
+- `flashforge monitor` streams the board's serial output until you press
+  Ctrl+C.
+- `--simulate` runs `info` and `doctor` against a simulated ESP32-C6, so
+  anyone can try the full workflow with no hardware at all.
+
+The browser-based Web Serial installer in `web/` is scaffolded; the full
+flash flow and bundled demo firmware land with the first release.
 
 ## Quickstart
 
@@ -33,22 +38,25 @@ Windows and Linux binaries built by CI; until then, build from source:
    Visual Studio C++ Build Tools when the installer offers them).
 2. `cargo install --path .` (or `cargo run --` from a checkout).
 3. Run `flashforge --simulate doctor`. With a board plugged in, run
-   `flashforge doctor` for real diagnostics.
+   `flashforge doctor` and `flashforge info` for real diagnostics.
 
 ## Verified on hardware
 
-Nothing yet. Each board we physically plug in and test gets a dated entry
-here with the host OS. The tool aims to support any ESP32-family chip
-through automatic bootloader detection; this section only ever lists what
-was actually benched.
+| Date | Board | Host | Result |
+|------|-------|------|--------|
+| 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified a smoke payload; `monitor` streamed the live boot log |
+
+The tool aims to support any ESP32-family chip through automatic bootloader
+detection; this section only ever lists what was actually benched.
 
 ## Repository layout
 
 - `src/` the Rust CLI (`info`, `doctor`, `flash`, `monitor`, `--simulate`)
 - `web/` browser-based Web Serial installer (GitHub Pages hostable)
-- `docs/` architecture notes and the hardware bring-up contract
+- `docs/` architecture notes
 - `DX-NOTES.md`, `VIDEO-SCRIPT.md` the shipped developer-experience audit
   and walkthrough script
+- `tests/` test fixtures (regenerate per `tests/README.md`)
 
 ## Building from source
 
