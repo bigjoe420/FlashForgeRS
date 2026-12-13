@@ -108,6 +108,7 @@ To build from source:
 | Date | Board | Host | Result |
 |------|-------|------|--------|
 | 2026-12-12 | ESP32-C5, 16 MB flash, native USB | Windows 11 | `info` read chip, revision v1.0, MAC, flash size; `flash` wrote and verified images (app reflash matched, nothing rewritten); `monitor` streamed the reference firmware's JSON telemetry once per second; Web Serial installer in Chrome connected, wrote all three images (~1.2 s), MD5-verified, hard reset; onboard RGB LED confirmed alternating red/green via the WS2812 driver on GPIO 27 |
+| 2026-12-13 | ESP32-P4 dev board (P4 main SoC, ESP32-C5 radio, native USB), 16 MB | Windows 11 | blind identification: `info` reported ESP32-P4 revision v1.0, 16 MB flash, 40 MHz crystal with no prior knowledge of the board, later confirmed against the physical hardware; `doctor` host checks passed. Flashing not applicable on this board: the bundled reference firmware is built for the C5 target |
 
 The tool aims to support any ESP32-family chip through automatic bootloader
 detection; this section only ever lists what was actually benched.
