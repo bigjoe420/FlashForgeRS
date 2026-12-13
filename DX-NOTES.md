@@ -107,6 +107,28 @@
 
 ---
 
+### 2026-12-12 — monitor exited by Ctrl+C left the board held in reset (WS2812 keeps its last color)
+
+- **Symptom:** after killing a `flashforge monitor` session (Ctrl+C or
+  closing the terminal), the board went silent: no telemetry, and the
+  onboard RGB LED sat stuck on solid red instead of alternating
+  red/green. The flashed firmware was intact; the chip was simply held
+  in reset by the still-asserted DTR/RTS lines.
+- **Cause:** on the Espressif USB-Serial-JTAG Windows driver the modem
+  lines keep their last state when the port handle closes. monitor's
+  read loop never handled the interrupt, so the default Ctrl+C handler
+  terminated the process without running the line-release step every
+  other command runs on exit.
+- **Fix:** monitor now installs a `ctrlc` handler (crate was already in
+  the tree via espflash; no new transitive deps), breaks the read loop
+  within the 200 ms read timeout, drops the port, and calls the shared
+  `release_lines` helper before exiting. Verified on the bench ESP32-C5
+  with a real console control event: exit code 0, "port closed cleanly",
+  board still answering afterwards. Shipped in v0.1.1.
+- **Status:** fixed.
+
+---
+
 ## 3. Summary Table
 
 | Date | Area (tool/SDK/OS) | Cost | One-line fix |
@@ -115,6 +137,7 @@
 | 2026-12-12 | ESP-IDF + Windows + ESP32-C5 native USB | ~50 min | Match flash size in sdkconfig; pulse RTS before sync; deassert lines before port close; keep a no-stub fallback |
 | 2026-12-12 | Windows, Git Bash, Rust PATH | 5 min | Call cargo by absolute path; verify the MSVC linker by install location |
 | 2026-12-12 | GitHub Actions, Rust serialport on ubuntu-latest | ~20 min | Install libudev-dev and pkg-config on the Linux runner before cargo build |
+| 2026-12-12 | flashforge monitor Ctrl+C exit on Windows | ~40 min | Handle the signal, drop the port, run release_lines before exit (v0.1.1) |
 
 ---
 
