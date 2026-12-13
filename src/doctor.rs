@@ -38,11 +38,15 @@ pub fn run() -> Result<()> {
             println!("  ok: an Espressif-native USB device is visible to the OS.");
             println!("  If flashing fails with 'access denied', another program");
             println!("  (Arduino IDE, a serial monitor) is holding the port. Close it.");
+        } else if found.iter().any(|p| p.is_bridge) {
+            println!("  ok: a USB-UART bridge (CP210x/CH340/FTDI) is visible; the");
+            println!("  ESP32 behind it is handled the same way. If flashing fails,");
+            println!("  close any serial monitor and check the cable and driver.");
         } else {
             problems += 1;
-            println!("  warn: no Espressif VID (0x303A) device seen. If the board uses a");
-            println!("  USB-UART bridge it can still work; if nothing at all appears,");
-            println!("  suspect the cable or a missing bridge driver.");
+            println!("  warn: no Espressif VID (0x303A) device and no known");
+            println!("  USB-UART bridge seen. If nothing at all appears, suspect");
+            println!("  the cable or a missing driver.");
         }
     }
 

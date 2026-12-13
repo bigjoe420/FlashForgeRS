@@ -1,6 +1,6 @@
 [package]
 name = "flashforge"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Firmware deployment and hardware onboarding toolkit for Espressif ESP32 microcontrollers"
 license = "MIT"
