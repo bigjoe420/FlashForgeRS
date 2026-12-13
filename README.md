@@ -10,6 +10,22 @@ Built for developers who touch new silicon for the first time and lose an
 hour to a charge-only USB cable, a missing `dialout` group, or a port held
 open by a forgotten serial monitor.
 
+## Screenshots
+
+`flashforge doctor` against a real ESP32-C5 on Windows 11:
+
+![flashforge doctor checking host readiness for a connected ESP32-C5](docs/screenshots/cli-doctor.png)
+
+The Web Serial installer after connecting to the same board (browser
+screenshot, Chrome on Windows 11):
+
+![Web Serial installer connected to an ESP32-C5, chip detection log](docs/screenshots/web-installer-connected.png)
+
+The same installer after flashing the reference firmware, verified by MD5
+readback:
+
+![Web Serial installer finished flashing, MD5-verified, board hard reset](docs/screenshots/web-installer-flashed.png)
+
 ## What it does
 
 - `flashforge info` scans USB serial ports, flags Espressif-native devices
@@ -35,14 +51,23 @@ open by a forgotten serial monitor.
 
 ## Quickstart
 
-There is no prebuilt release yet. The first tagged release will attach
-Windows and Linux binaries built by CI; until then, build from source:
+Prebuilt binaries for Windows and Linux are attached to the
+[latest release](https://github.com/bigjoe420/FlashForgeRS/releases/latest):
+download `flashforge-windows-x86_64.exe` or `flashforge-linux-x86_64`,
+run `flashforge --simulate doctor` to see the diagnostics flow with no
+hardware, then plug in a board and run `flashforge doctor` and
+`flashforge info` for real.
+
+To build from source:
 
 1. Install Rust from [rustup.rs](https://rustup.rs) (on Windows, accept the
    Visual Studio C++ Build Tools when the installer offers them).
 2. `cargo install --path .` (or `cargo run --` from a checkout).
 3. Run `flashforge --simulate doctor`. With a board plugged in, run
    `flashforge doctor` and `flashforge info` for real diagnostics.
+
+For the zero-install path, open `web/` in Chrome or Edge on desktop,
+click Connect, and flash the reference firmware straight from the browser.
 
 ## Verified on hardware
 
@@ -58,7 +83,7 @@ detection; this section only ever lists what was actually benched.
 - `src/` the Rust CLI (`info`, `doctor`, `flash`, `monitor`, `--simulate`)
 - `firmware/` reference ESP-IDF firmware (blink + serial telemetry)
 - `web/` browser-based Web Serial installer with bundled firmware images
-- `docs/` architecture notes
+- `docs/` architecture notes and README screenshots (`docs/screenshots/`)
 - `DX-NOTES.md`, `VIDEO-SCRIPT.md` the shipped developer-experience audit
   and walkthrough script
 - `tests/` test fixtures (regenerate per `tests/README.md`)
