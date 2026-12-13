@@ -51,23 +51,57 @@ readback:
 
 ## Quickstart
 
+### Fastest path: flash from the browser (no install at all)
+
+Open the installer in Chrome or Edge on desktop:
+[bigjoe420.github.io/FlashForgeRS](https://bigjoe420.github.io/FlashForgeRS/).
+Plug in the board, click **1. Connect board**, pick the serial port, then
+click **2. Flash reference firmware**. When the log ends with
+"flash complete, verified by MD5 readback", the board blinks its LED and
+prints one JSON telemetry line per second at 115200 baud. There is
+nothing to install and nothing to configure.
+
+### CLI path
+
 Prebuilt binaries for Windows and Linux are attached to the
 [latest release](https://github.com/bigjoe420/FlashForgeRS/releases/latest):
-download `flashforge-windows-x86_64.exe` or `flashforge-linux-x86_64`,
-run `flashforge --simulate doctor` to see the diagnostics flow with no
-hardware, then plug in a board and run `flashforge doctor` and
-`flashforge info` for real.
+download `flashforge-windows-x86_64.exe` or `flashforge-linux-x86_64`.
+
+On first run, Windows may show a SmartScreen "unknown publisher" prompt
+because the binary is not signed; click "More info" then "Run anyway".
+
+Try it with no hardware:
+
+```
+flashforge --simulate doctor
+```
+
+With a board plugged in:
+
+```
+flashforge doctor    # host-side checks and plain-English fixes
+flashforge info      # chip family, revision, flash size, MAC
+```
+
+To flash the reference firmware from the CLI, download
+`demo-firmware.zip` from the release page and unpack the three images,
+then:
+
+```
+flashforge flash bootloader.bin --addr 0x2000
+flashforge flash partition-table.bin --addr 0x8000
+flashforge flash app.bin --addr 0x10000
+flashforge monitor   # watch the JSON telemetry stream
+```
+
+Offsets and image names come from the same `demo-firmware.zip`; other
+firmware projects print theirs in `flash_args` or the build log.
 
 To build from source:
 
 1. Install Rust from [rustup.rs](https://rustup.rs) (on Windows, accept the
    Visual Studio C++ Build Tools when the installer offers them).
 2. `cargo install --path .` (or `cargo run --` from a checkout).
-3. Run `flashforge --simulate doctor`. With a board plugged in, run
-   `flashforge doctor` and `flashforge info` for real diagnostics.
-
-For the zero-install path, open `web/` in Chrome or Edge on desktop,
-click Connect, and flash the reference firmware straight from the browser.
 
 ## Verified on hardware
 

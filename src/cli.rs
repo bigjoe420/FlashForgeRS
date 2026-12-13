@@ -40,6 +40,6 @@ pub enum Command {
         #[arg(long, default_value = "0x0", value_parser = parse_addr)]
         addr: u32,
     },
-    /// Open a live serial monitor on the connected board (Phase 2)
+    /// Open a live serial monitor on the connected board
     Monitor,
 }
