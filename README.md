@@ -117,9 +117,7 @@ detection; this section only ever lists what was actually benched.
 - `src/` the Rust CLI (`info`, `doctor`, `flash`, `monitor`, `--simulate`)
 - `firmware/` reference ESP-IDF firmware (blink + serial telemetry)
 - `web/` browser-based Web Serial installer with bundled firmware images
-- `docs/` architecture notes and README screenshots (`docs/screenshots/`)
-- `DX-NOTES.md`, `VIDEO-SCRIPT.md` the shipped developer-experience audit
-  and walkthrough script
+- `docs/` architecture notes and README screenshots
 - `tests/` test fixtures (regenerate per `tests/README.md`)
 
 ## Building from source

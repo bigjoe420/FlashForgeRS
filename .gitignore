@@ -45,3 +45,5 @@ firmware/sdkconfig.old
 !web/firmware/*.bin
 # ESP-IDF component-manager cache; regenerates from main/idf_component.yml
 firmware/managed_components/
+DX-NOTES.md
+VIDEO-SCRIPT.md
