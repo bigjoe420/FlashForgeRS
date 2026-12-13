@@ -2,6 +2,7 @@
 KIMI.md
 ROADMAP.md
 PROGRESS.md
+RELEASE-CHECKLIST.md
 
 # ---- Secrets and local configuration ----
 .env
