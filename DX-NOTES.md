@@ -91,6 +91,22 @@
 
 ---
 
+### 2026-12-12 — CI release build failed on libudev-sys: stock Ubuntu runners lack libudev headers
+
+- **Symptom:** first tag-triggered release run failed on ubuntu-latest;
+  `libudev-sys v0.1.4` build script panicked: "Package 'libudev' not
+  found" in the pkg-config search path. Windows job was cancelled as a
+  consequence; no release was created.
+- **Cause:** `serialport` links against libudev on Linux. A stock
+  ubuntu-latest image ships the runtime library but not `libudev-dev`
+  (headers and `.pc` file), so the `-sys` crate cannot build.
+- **Fix:** install `libudev-dev` and `pkg-config` in the workflow before
+  `cargo build`, guarded by `if: runner.os == 'Linux'` so Windows stays
+  untouched. Cost about 20 minutes including the re-run.
+- **Status:** fixed.
+
+---
+
 ## 3. Summary Table
 
 | Date | Area (tool/SDK/OS) | Cost | One-line fix |
@@ -98,6 +114,7 @@
 | 2026-12-12 | ESP-IDF led_strip + board pinout | ~25 min | RGB LED needs the WS2812 protocol and the vendor's actual GPIO (27 on C5-DevKitC-1, not 8) |
 | 2026-12-12 | ESP-IDF + Windows + ESP32-C5 native USB | ~50 min | Match flash size in sdkconfig; pulse RTS before sync; deassert lines before port close; keep a no-stub fallback |
 | 2026-12-12 | Windows, Git Bash, Rust PATH | 5 min | Call cargo by absolute path; verify the MSVC linker by install location |
+| 2026-12-12 | GitHub Actions, Rust serialport on ubuntu-latest | ~20 min | Install libudev-dev and pkg-config on the Linux runner before cargo build |
 
 ---
 
