@@ -2,11 +2,12 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
+use espflash::flasher::Flasher;
 use espflash::target::{Chip, ProgressCallbacks};
 
 use crate::{chip, detect};
 
-struct CliProgress {
+pub(crate) struct CliProgress {
     total: usize,
     last_pct: u8,
 }
@@ -65,24 +66,30 @@ pub fn run(path: &Path, addr: u32) -> Result<()> {
     println!("connecting at 115200, then 921600 for the transfer...");
 
     let mut flasher = chip::connect(&port)?;
-    let result = (|| {
-        check_image_chip(&data, flasher.chip())?;
-        flasher
-            .write_bin_to_flash(addr, &data, &mut CliProgress::new())
-            .map_err(|err| {
-                anyhow::anyhow!("flash failed: {err}. The chip was left in a defined state; rerun the command to retry.")
-            })
-    })();
+    let result = write_image(&mut flasher, addr, &data, &path.display().to_string());
     drop(flasher);
     chip::release_lines(&port.name);
     result
+}
+
+/// Write one image through an already-connected flasher: chip guard,
+/// progress, and the re-runnable failure message. Shared by the single
+/// image path and the zip bundle path.
+pub(crate) fn write_image(flasher: &mut Flasher, addr: u32, data: &[u8], label: &str) -> Result<()> {
+    check_image_chip(data, flasher.chip())?;
+    println!("{label}: flashing at 0x{addr:08X} ({} bytes)", data.len());
+    flasher
+        .write_bin_to_flash(addr, data, &mut CliProgress::new())
+        .map_err(|err| {
+            anyhow::anyhow!("flash failed: {err}. The chip was left in a defined state; rerun the command to retry.")
+        })
 }
 
 /// Read the ESP-IDF image header (magic 0xE9, chip ID at byte offset 12)
 /// and refuse to flash an image built for a different chip family — the
 /// classic cause of a silently bricked-looking board after a mistargeted
 /// build. Raw/non-IDF binaries (no magic) are left alone.
-fn check_image_chip(data: &[u8], connected: Chip) -> Result<()> {
+pub(crate) fn check_image_chip(data: &[u8], connected: Chip) -> Result<()> {
     const ESP_MAGIC: u8 = 0xE9;
     if data.len() < 24 || data[0] != ESP_MAGIC {
         return Ok(());

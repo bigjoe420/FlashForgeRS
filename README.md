@@ -34,10 +34,11 @@ readback:
   identity: family, revision, flash size, crystal, and MAC address.
 - `flashforge doctor` checks host-side readiness on Windows 11 and Linux
   and prints a plain-English fix for every problem it finds.
-- `flashforge flash <image.bin>` writes a firmware binary to the connected
-  board at a chosen offset (`--addr`, decimal or hex like `0x10000`) with
-  progress output and a re-runnable failure path. Uses the `espflash`
-  flashing protocol implementation.
+- `flashforge flash <bundle.zip>` writes a whole firmware bundle in one
+  command, reading the offsets from the zip's own `manifest.json` or
+  `flash_args`; `flashforge flash <image.bin> --addr 0x10000` writes a
+  single image with progress output and a re-runnable failure path.
+  Uses the `espflash` flashing protocol implementation.
 - `flashforge monitor` streams the board's serial output until you press
   Ctrl+C.
 - `--simulate` runs `info` and `doctor` against a simulated ESP32-C6, so
@@ -84,18 +85,19 @@ flashforge info      # chip family, revision, flash size, MAC
 ```
 
 To flash the reference firmware from the CLI, download
-`demo-firmware.zip` from the release page and unpack the three images,
-then:
+`demo-firmware.zip` from the release page and run one command (the zip
+carries its own offsets, nothing to type):
 
 ```
-flashforge flash bootloader.bin --addr 0x2000
-flashforge flash partition-table.bin --addr 0x8000
-flashforge flash app.bin --addr 0x10000
+flashforge flash demo-firmware.zip
 flashforge monitor   # watch the JSON telemetry stream
 ```
 
-Offsets and image names come from the same `demo-firmware.zip`; other
-firmware projects print theirs in `flash_args` or the build log.
+Flashing any ESP-IDF build output works the same way: zip the build's
+`flash_args` file together with the images it names, then point
+`flashforge flash` at the zip. Single images still work with
+`flashforge flash app.bin --addr 0x10000`, using the offsets from the
+firmware's `flash_args` or build log.
 
 To build from source:
 
