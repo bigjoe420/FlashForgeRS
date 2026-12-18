@@ -1,3 +1,4 @@
+mod bundle;
 mod chip;
 mod cli;
 mod detect;
@@ -28,7 +29,13 @@ fn main() {
                 doctor::run()
             }
         }
-        cli::Command::Flash { path, addr } => flash::run(&path, addr),
+        cli::Command::Flash { path, addr } => {
+            if path.extension().is_some_and(|ext| ext == "zip") {
+                bundle::run(&path)
+            } else {
+                flash::run(&path, addr)
+            }
+        }
         cli::Command::Monitor => monitor::run(),
     };
 

@@ -30,6 +30,18 @@ jobs:
           else
             cp target/release/flashforge dist/flashforge-linux-x86_64
           fi
+      - name: Package demo firmware bundle
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          # The zip carries its own manifest.json, so
+          # `flashforge flash demo-firmware.zip` needs no typed offsets.
+          python3 -c "
+          import zipfile
+          z = zipfile.ZipFile('dist/demo-firmware.zip', 'w', zipfile.ZIP_DEFLATED)
+          for name in ['manifest.json', 'bootloader.bin', 'partition-table.bin', 'app.bin']:
+              z.write(f'web/firmware/{name}', name)
+          z.close()
+          "
       - uses: actions/upload-artifact@v7
         with:
           name: flashforge-${{ matrix.os }}
